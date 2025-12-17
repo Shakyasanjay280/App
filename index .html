@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fighter Movie App - Home</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <style>
+        :root { --red: #E50914; --bg: #141414; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; }
+        .nav { display: flex; justify-content: space-between; align-items: center; padding: 15px 5%; background: rgba(0,0,0,0.9); position: fixed; width: 90%; z-index: 1000; }
+        .logo { color: var(--red); font-size: 24px; font-weight: bold; letter-spacing: 1px; }
+        
+        /* Auth UI */
+        #login-page { height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://source.unsplash.com/random/1600x900/?movie'); background-size: cover; }
+        .auth-box { background: rgba(0,0,0,0.85); padding: 40px; border-radius: 8px; width: 300px; text-align: center; }
+        input { width: 100%; padding: 12px; margin: 10px 0; background: #333; border: none; color: white; border-radius: 5px; box-sizing: border-box; }
+        .main-btn { width: 100%; padding: 12px; background: var(--red); color: white; border: none; font-weight: bold; cursor: pointer; border-radius: 5px; }
+        
+        /* Home UI */
+        #home-page { display: none; padding-top: 100px; }
+        .search-bar { padding: 8px; border-radius: 20px; border: 1px solid #444; background: #000; color: white; margin-right: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px; padding: 20px; }
+        .card { position: relative; cursor: pointer; transition: 0.3s; }
+        .card:hover { transform: scale(1.05); }
+        .card img { width: 100%; height: 230px; object-fit: cover; border-radius: 4px; }
+        .q-tag { position: absolute; top: 5px; right: 5px; background: var(--red); font-size: 10px; padding: 2px 6px; border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<div id="login-page">
+    <div class="auth-box">
+        <h2 id="auth-text">Sign In</h2>
+        <input type="email" id="email" placeholder="Email">
+        <input type="password" id="pass" placeholder="Password">
+        <button class="main-btn" onclick="handleAuth()">Continue</button>
+        <p onclick="toggleForm()" style="font-size: 13px; margin-top: 15px; cursor: pointer;">New to Fighter? Sign up now</p>
+    </div>
+</div>
+
+<div id="home-page">
+    <div class="nav">
+        <div class="logo">FIGHTER</div>
+        <div>
+            <input type="text" id="find" placeholder="Search..." onkeyup="search()" class="search-bar">
+            <button onclick="logout()" style="background:none; color:white; border:none; cursor:pointer;">Logout</button>
+        </div>
+    </div>
+    <div class="grid" id="container"></div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBUki0YDohOODfYaZGAYcx92qZXoQBC-Ps",
+        authDomain: "movie-app-72e1a.firebaseapp.com",
+        databaseURL: "https://movie-app-72e1a-default-rtdb.firebaseio.com",
+        projectId: "movie-app-72e1a",
+        storageBucket: "movie-app-72e1a.firebasestorage.app",
+        messagingSenderId: "417640222414",
+        appId: "1:417640222414:web:75dd9515db13500c594a9f"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    let isLogin = true;
+    function toggleForm() {
+        isLogin = !isLogin;
+        document.getElementById('auth-text').innerText = isLogin ? "Sign In" : "Sign Up";
+    }
+
+    function handleAuth() {
+        const e = document.getElementById('email').value;
+        const p = document.getElementById('pass').value;
+        if(isLogin) auth.signInWithEmailAndPassword(e,p).catch(err => alert(err.message));
+        else auth.createUserWithEmailAndPassword(e,p).catch(err => alert(err.message));
+    }
+
+    function logout() { auth.signOut(); }
+
+    auth.onAuthStateChanged(user => {
+        if(user) {
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('home-page').style.display = 'block';
+            fetchMovies();
+        } else {
+            document.getElementById('login-page').style.display = 'flex';
+            document.getElementById('home-page').style.display = 'none';
+        }
+    });
+
+    function fetchMovies() {
+        db.ref('movies').on('value', snap => {
+            const div = document.getElementById('container');
+            div.innerHTML = '';
+            snap.forEach(c => {
+                const m = c.val();
+                div.innerHTML += `
+                    <div class="card" onclick="window.location.href='player.html?url='+encodeURIComponent('${m.url}')">
+                        <img src="${m.thumbnail}">
+                        <div class="q-tag">${m.quality}</div>
+                        <p style="text-align:center; font-size:12px;">${m.title}</p>
+                    </div>`;
+            });
+        });
+    }
+
+    function search() {
+        let q = document.getElementById('find').value.toLowerCase();
+        let cards = document.getElementsByClassName('card');
+        for(let i=0; i<cards.length; i++) {
+            let t = cards[i].innerText.toLowerCase();
+            cards[i].style.display = t.includes(q) ? "" : "none";
+        }
+    }
+</script>
+</body>
+</html>

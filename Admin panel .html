@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Admin - Fighter</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; }
+        .box { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h2 { color: #E50914; text-align: center; }
+        input, select, button { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; outline: none; }
+        button { background: #E50914; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #b20710; }
+        .item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #eee; background: #fafafa; margin-bottom: 5px; border-radius: 4px; }
+        .del-btn { width: 60px; background: #333; padding: 5px; font-size: 12px; margin: 0; }
+        label { font-size: 14px; font-weight: bold; color: #555; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>Fighter Admin Panel</h2>
+    <label>Admin Access:</label>
+    <input type="password" id="key" placeholder="Enter Secret Key (Default: ADMIN123)">
+    <hr>
+    <label>Movie Details:</label>
+    <input type="text" id="tit" placeholder="Movie Title">
+    <input type="text" id="img" placeholder="Poster Image URL">
+    <input type="text" id="vid" placeholder="Direct Video Link">
+    
+    <label>Select Category:</label>
+    <select id="cat">
+        <option value="Action">Action</option>
+        <option value="Drama">Drama</option>
+        <option value="Horror">Horror</option>
+        <option value="Comedy">Comedy</option>
+        <option value="Web Series">Web Series</option>
+    </select>
+
+    <label>Quality:</label>
+    <select id="qty">
+        <option>4K Ultra HD</option>
+        <option>1080p Full HD</option>
+        <option>720p HD</option>
+    </select>
+
+    <button onclick="save()">Upload to Fighter App</button>
+    
+    <h3>Movie Library</h3>
+    <div id="list"></div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBUki0YDohOODfYaZGAYcx92qZXoQBC-Ps",
+        authDomain: "movie-app-72e1a.firebaseapp.com",
+        databaseURL: "https://movie-app-72e1a-default-rtdb.firebaseio.com",
+        projectId: "movie-app-72e1a",
+        storageBucket: "movie-app-72e1a.firebasestorage.app",
+        messagingSenderId: "417640222414",
+        appId: "1:417640222414:web:75dd9515db13500c594a9f"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function save() {
+        const secret = document.getElementById('key').value;
+        if(secret !== "ADMIN123") return alert("Wrong Secret Key!");
+
+        const title = document.getElementById('tit').value;
+        const thumbnail = document.getElementById('img').value;
+        const url = document.getElementById('vid').value;
+        const category = document.getElementById('cat').value;
+        const quality = document.getElementById('qty').value;
+
+        if(title && url && thumbnail) {
+            db.ref('movies').push({ title, thumbnail, url, category, quality });
+            alert("Movie Added Successfully!");
+            document.getElementById('tit').value = '';
+            document.getElementById('vid').value = '';
+        } else {
+            alert("Please fill all fields!");
+        }
+    }
+
+    db.ref('movies').on('value', snap => {
+        const l = document.getElementById('list'); l.innerHTML = '';
+        snap.forEach(c => {
+            const m = c.val();
+            l.innerHTML += `<div class="item">
+                <div><b>${m.title}</b><br><small>${m.category}</small></div>
+                <button class="del-btn" onclick="del('${c.key}')">Delete</button>
+            </div>`;
+        });
+    });
+
+    function del(id) {
+        const secret = document.getElementById('key').value;
+        if(secret === "ADMIN123") {
+            if(confirm("Are you sure?")) db.ref('movies/'+id).remove();
+        } else {
+            alert("Enter Secret Key in the top box first!");
+        }
+    }
+</script>
+</body>
+</html>
